@@ -101,3 +101,81 @@ test('Check config file', () => {
   // Check the output is the expected one
   expect(fs.readFileSync(testReadConfigFile)).toEqual(fs.readFileSync(expectedReadmeConfig));
 });
+
+test('Check custom type modifiers from config', () => {
+  const tempReadmeFile = temp.path({ prefix: 'readme-generator-custom-modifier-readme'});
+  const tempValuesFile = temp.path({ prefix: 'readme-generator-custom-modifier-values'});
+  const tempSchemaFile = temp.path({ prefix: 'readme-generator-custom-modifier-schema'});
+  const tempConfigFile = temp.path({ prefix: 'readme-generator-custom-modifier-config'});
+
+  fs.writeFileSync(tempReadmeFile, '# Example\n\n## Parameters');
+  fs.writeFileSync(tempValuesFile, `## @section Service parameters
+## @param service.port [string, number, nullable] Service port
+service:
+  port: 8080
+`);
+  fs.writeFileSync(tempConfigFile, JSON.stringify({
+    comments: {
+      format: '##',
+    },
+    tags: {
+      param: '@param',
+      section: '@section',
+      descriptionStart: '@descriptionStart',
+      descriptionEnd: '@descriptionEnd',
+      skip: '@skip',
+      extra: '@extra',
+    },
+    modifiers: {
+      array: 'array',
+      object: 'object',
+      string: 'string',
+      nullable: 'nullable',
+      default: 'default',
+      number: 'number',
+    },
+    regexp: {
+      paramsSectionTitle: 'Parameters',
+    },
+  }));
+
+  const options = {
+    readme: tempReadmeFile,
+    values: tempValuesFile,
+    schema: tempSchemaFile,
+    config: tempConfigFile,
+  };
+
+  expect(() => runReadmeGenerator(options)).not.toThrow();
+
+  const schema = JSON.parse(fs.readFileSync(tempSchemaFile));
+  expect(schema.properties.service.properties.port.type).toEqual(['string', 'number']);
+
+  temp.cleanupSync();
+});
+
+test('Check number modifier from default config', () => {
+  const tempReadmeFile = temp.path({ prefix: 'readme-generator-default-number-readme'});
+  const tempValuesFile = temp.path({ prefix: 'readme-generator-default-number-values'});
+  const tempSchemaFile = temp.path({ prefix: 'readme-generator-default-number-schema'});
+
+  fs.writeFileSync(tempReadmeFile, '# Example\n\n## Parameters');
+  fs.writeFileSync(tempValuesFile, `## @section Service parameters
+## @param service.port [number] Service port
+service:
+  port: 8080
+`);
+
+  const options = {
+    readme: tempReadmeFile,
+    values: tempValuesFile,
+    schema: tempSchemaFile,
+  };
+
+  expect(() => runReadmeGenerator(options)).not.toThrow();
+
+  const schema = JSON.parse(fs.readFileSync(tempSchemaFile));
+  expect(schema.properties.service.properties.port.type).toEqual('number');
+
+  temp.cleanupSync();
+});

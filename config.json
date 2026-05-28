@@ -15,6 +15,7 @@
     "object": "object",
     "string": "string",
     "nullable": "nullable",
+    "number": "number",
     "default": "default"
   },
   "regexp": {
